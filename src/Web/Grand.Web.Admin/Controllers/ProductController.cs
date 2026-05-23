@@ -26,6 +26,7 @@ using Grand.Web.Common.Security.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Configuration;
 
 namespace Grand.Web.Admin.Controllers;
 
@@ -128,11 +129,12 @@ public class ProductController : BaseAdminController
 
     //create product
     [PermissionAuthorizeAction(PermissionActionName.Create)]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create([FromServices] IConfiguration configuration)
     {
         var model = new ProductModel();
         await _productViewModelService.PrepareProductModel(model, null, true, true);
         await AddLocales(_languageService, model.Locales);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -155,7 +157,7 @@ public class ProductController : BaseAdminController
 
     //edit product
     [PermissionAuthorizeAction(PermissionActionName.Preview)]
-    public async Task<IActionResult> Edit(string id)
+    public async Task<IActionResult> Edit(string id, [FromServices] IConfiguration configuration)
     {
         var product = await _productService.GetProductById(id, true);
         if (product == null)
@@ -177,6 +179,7 @@ public class ProductController : BaseAdminController
             locale.SeName = product.GetSeName(languageId, false);
         });
 
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
