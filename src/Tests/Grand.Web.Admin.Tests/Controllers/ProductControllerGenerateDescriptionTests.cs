@@ -35,7 +35,7 @@ public class ProductControllerGenerateDescriptionTests
         };
 
         // Act
-        var result = await _controller.GenerateDescription(request);
+        var result = await _controller.GenerateDescription(request, CancellationToken.None);
 
         // Assert
         var ok = result as OkObjectResult;
@@ -51,7 +51,7 @@ public class ProductControllerGenerateDescriptionTests
         var request = new GenerateDescriptionRequest { ProductName = "", CategoryName = "Electronics" };
 
         // Act
-        var result = await _controller.GenerateDescription(request);
+        var result = await _controller.GenerateDescription(request, CancellationToken.None);
 
         // Assert
         Assert.IsInstanceOfType<BadRequestObjectResult>(result);
@@ -70,7 +70,7 @@ public class ProductControllerGenerateDescriptionTests
         var request = new GenerateDescriptionRequest { ProductName = "Widget", CategoryName = "Electronics" };
 
         // Act
-        var result = await _controller.GenerateDescription(request);
+        var result = await _controller.GenerateDescription(request, CancellationToken.None);
 
         // Assert
         Assert.IsInstanceOfType<BadRequestObjectResult>(result);

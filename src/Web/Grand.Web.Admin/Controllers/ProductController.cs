@@ -2483,7 +2483,9 @@ public class ProductController : BaseAdminController
     #region AI Description
 
     [HttpPost]
-    public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescriptionRequest request)
+    [IgnoreAntiforgeryToken]
+    [PermissionAuthorizeAction(PermissionActionName.Edit)]
+    public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescriptionRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.ProductName))
             return BadRequest(new { error = "Product name is required." });
@@ -2493,7 +2495,8 @@ public class ProductController : BaseAdminController
             var description = await _aiDescriptionService.GenerateDescriptionAsync(
                 request.ProductName,
                 request.CategoryName,
-                request.Attributes);
+                request.Attributes,
+                cancellationToken);
             return Ok(new { description });
         }
         catch (Exception ex)
