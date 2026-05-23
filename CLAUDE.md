@@ -10,7 +10,26 @@ dotnet restore GrandNode.sln
 dotnet build GrandNode.sln --configuration Release
 ```
 
-**Run the web app** (requires MongoDB on `localhost:27017`)
+**Login credentials** (stored in `.env`, gitignored)
+- Storefront: https://localhost:5001
+- Admin panel: https://localhost:5001/admin — email `admin@grandnode.com`, password `Admin1234!`
+
+**First-time setup** — build module DLLs that `dotnet run` doesn't copy automatically (required once, or after module changes):
+```bash
+for mod in Grand.Module.Installer Grand.Module.Migration Grand.Module.ScheduledTasks; do
+  dotnet publish src/Modules/$mod/$mod.csproj -c Debug \
+    -o src/Web/Grand.Web/Modules/$mod --no-self-contained
+done
+```
+
+**Run the web app (recommended)** — starts MongoDB via Podman, Vue dev server, and the .NET app:
+```powershell
+.\start-dev.ps1
+```
+Options: `-SkipMongo` (skip Podman MongoDB start), `-SkipVue` (skip Vue dev server).
+App runs at **https://localhost:5001**. Requires Podman and Node.js installed.
+
+**Run the web app manually** (requires MongoDB on `localhost:27017`)
 ```bash
 dotnet run --project src/Web/Grand.Web
 ```
