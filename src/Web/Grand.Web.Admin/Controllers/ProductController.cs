@@ -1,6 +1,7 @@
 ﻿using Grand.Business.Core.Dto;
 using Grand.Business.Core.Extensions;
 using Grand.Business.Core.Interfaces.Catalog.Products;
+using Grand.Business.Core.Interfaces.Common;
 using Grand.Business.Core.Interfaces.Common.Directory;
 using Grand.Business.Core.Interfaces.Common.Localization;
 using Grand.Business.Core.Interfaces.Common.Security;
@@ -11,6 +12,7 @@ using Grand.Domain.Common;
 using Grand.Domain.Media;
 using Grand.Domain.Permissions;
 using Grand.SharedKernel.Extensions;
+using Grand.Web.Admin.Models.Catalog;
 using Grand.Web.AdminShared.Extensions.Mapping;
 using Grand.Web.AdminShared.Interfaces;
 using Grand.Web.AdminShared.Models.Catalog;
@@ -42,7 +44,8 @@ public class ProductController : BaseAdminController
         IAuctionService auctionService,
         IDateTimeService dateTimeService,
         IPermissionService permissionService,
-        IEnumTranslationService enumTranslationService)
+        IEnumTranslationService enumTranslationService,
+        IAiDescriptionService aiDescriptionService)
     {
         _productViewModelService = productViewModelService;
         _productService = productService;
@@ -54,6 +57,7 @@ public class ProductController : BaseAdminController
         _dateTimeService = dateTimeService;
         _permissionService = permissionService;
         _enumTranslationService = enumTranslationService;
+        _aiDescriptionService = aiDescriptionService;
     }
 
     #endregion
@@ -70,6 +74,7 @@ public class ProductController : BaseAdminController
     private readonly IDateTimeService _dateTimeService;
     private readonly IPermissionService _permissionService;
     private readonly IEnumTranslationService _enumTranslationService;
+    private readonly IAiDescriptionService _aiDescriptionService;
 
     #endregion
 
@@ -2471,6 +2476,30 @@ public class ProductController : BaseAdminController
         }
 
         return Json(new DataSourceResult { Errors = "Bid not exists" });
+    }
+
+    #endregion
+
+    #region AI Description
+
+    [HttpPost]
+    public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescriptionRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ProductName))
+            return BadRequest(new { error = "Product name is required." });
+
+        try
+        {
+            var description = await _aiDescriptionService.GenerateDescriptionAsync(
+                request.ProductName,
+                request.CategoryName,
+                request.Attributes);
+            return Ok(new { description });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     #endregion
