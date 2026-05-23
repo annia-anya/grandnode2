@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Anthropic.SDK" Version="3.8.2" />
+    <PackageVersion Include="Anthropic.SDK" Version="4.0.0" />
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.4.0" />
     <PackageVersion Include="ExcelMapper" Version="6.0.641" />
     <PackageVersion Include="Microsoft.AspNetCore.Http" Version="2.3.9" />
