@@ -37,22 +37,18 @@
                 var productNameEl = document.getElementById('Name');
                 var productName = productNameEl ? productNameEl.value : '';
 
-                // read category name from first CategoryId select (or empty string)
+                // categories are stored in a Kendo grid tab and not accessible via a simple DOM element
                 var categoryName = '';
-                var categorySelect = document.getElementById('CategoryId');
-                if (categorySelect && categorySelect.selectedIndex >= 0) {
-                    var selectedOption = categorySelect.options[categorySelect.selectedIndex];
-                    if (selectedOption) {
-                        categoryName = selectedOption.text || '';
-                    }
-                }
 
                 var attributes = [];
+
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
 
                 fetch('/Admin/Product/GenerateDescription', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
                     },
                     body: JSON.stringify({
                         productName: productName,
@@ -89,7 +85,10 @@
                 var text = $preview.value;
                 var $textarea = document.getElementById('FullDescription');
                 if ($textarea) {
-                    var $summernoteDiv = $('#FullDescription').prev('.summernote');
+                    var $summernoteDiv = $('.summernote').filter(function() {
+                        return $(this).next('textarea').attr('id') === 'FullDescription' ||
+                               $(this).nextAll('textarea').first().attr('id') === 'FullDescription';
+                    });
                     if ($summernoteDiv.length && typeof $.fn.summernote !== 'undefined') {
                         $summernoteDiv.summernote('code', text);
                     } else {

@@ -155,6 +155,7 @@ public class ProductController : BaseAdminController
 
         //If we got this far, something failed, redisplay form
         await _productViewModelService.PrepareProductModel(model, null, false, true);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -218,7 +219,7 @@ public class ProductController : BaseAdminController
 
         //If we got this far, something failed, redisplay form
         await _productViewModelService.PrepareProductModel(model, product, false, true);
-
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -2489,7 +2490,6 @@ public class ProductController : BaseAdminController
     #region AI Description
 
     [HttpPost]
-    [IgnoreAntiforgeryToken]
     [PermissionAuthorizeAction(PermissionActionName.Edit)]
     public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescriptionRequest request, CancellationToken cancellationToken)
     {
@@ -2504,6 +2504,10 @@ public class ProductController : BaseAdminController
                 request.Attributes,
                 cancellationToken);
             return Ok(new { description });
+        }
+        catch (OperationCanceledException)
+        {
+            return StatusCode(499);
         }
         catch (Exception ex)
         {
