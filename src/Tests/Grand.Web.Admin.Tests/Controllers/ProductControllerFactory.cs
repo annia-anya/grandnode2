@@ -8,6 +8,7 @@ using Grand.Business.Core.Interfaces.Storage;
 using Grand.Web.Admin.Controllers;
 using Grand.Web.AdminShared.Interfaces;
 using Grand.Web.Common.Localization;
+using Microsoft.Extensions.Configuration;
 using Moq;
 
 namespace Grand.Web.Admin.Tests.Controllers;
@@ -27,7 +28,8 @@ public static class ProductControllerFactory
             new Mock<IDateTimeService>().Object,
             new Mock<IPermissionService>().Object,
             new Mock<IEnumTranslationService>().Object,
-            aiDescriptionService
+            aiDescriptionService,
+            new Mock<IConfiguration>().Object
         );
     }
 }

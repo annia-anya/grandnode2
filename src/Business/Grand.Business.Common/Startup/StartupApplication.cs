@@ -1,4 +1,5 @@
 ﻿using Grand.Business.Common.Services.Addresses;
+using Grand.Business.Common.Services.Common;
 using Grand.Business.Common.Services.Configuration;
 using Grand.Business.Common.Services.Directory;
 using Grand.Business.Common.Services.ExportImport;
@@ -8,6 +9,7 @@ using Grand.Business.Common.Services.Security;
 using Grand.Business.Common.Services.Seo;
 using Grand.Business.Common.Services.Stores;
 using Grand.Business.Core.Dto;
+using Grand.Business.Core.Interfaces.Common;
 using Grand.Business.Core.Interfaces.Common.Addresses;
 using Grand.Business.Core.Interfaces.Common.Configuration;
 using Grand.Business.Core.Interfaces.Common.Directory;
@@ -29,6 +31,7 @@ public class StartupApplication : IStartupApplication
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpClient("anthropic");
         RegisterCommonService(services);
         RegisterDirectoryService(services);
         RegisterConfigurationService(services);
@@ -52,6 +55,7 @@ public class StartupApplication : IStartupApplication
         serviceCollection.AddScoped<IAddressAttributeService, AddressAttributeService>();
         serviceCollection.AddScoped<IHistoryService, HistoryService>();
         serviceCollection.AddScoped<IPdfService, HtmlToPdfService>();
+        serviceCollection.AddScoped<IAiDescriptionService, AiDescriptionService>();
     }
 
     private static void RegisterDirectoryService(IServiceCollection serviceCollection)
