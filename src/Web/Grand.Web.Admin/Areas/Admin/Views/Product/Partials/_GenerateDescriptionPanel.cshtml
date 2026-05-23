@@ -89,8 +89,9 @@
                 var text = $preview.value;
                 var $textarea = document.getElementById('FullDescription');
                 if ($textarea) {
-                    if (typeof $ !== 'undefined' && typeof $.fn.summernote !== 'undefined') {
-                        $('#FullDescription').summernote('code', text);
+                    var $summernoteDiv = $('#FullDescription').prev('.summernote');
+                    if ($summernoteDiv.length && typeof $.fn.summernote !== 'undefined') {
+                        $summernoteDiv.summernote('code', text);
                     } else {
                         $textarea.value = text;
                     }
