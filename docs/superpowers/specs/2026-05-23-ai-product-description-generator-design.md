@@ -15,6 +15,7 @@ An "Generate with AI" button on the product edit page in the admin panel. When c
 ## Architecture
 
 ### Approach
+
 Thin `IAiDescriptionService` abstraction following the existing GrandNode pattern: interfaces in `Grand.Business.Core`, implementations in `Grand.Business.Common`. The admin controller action delegates immediately to the service — no business logic in the controller.
 
 ### Data Flow
@@ -36,6 +37,7 @@ Admin product edit page
 ## Components
 
 ### 1. Service Interface
+
 **File:** `src/Business/Grand.Business.Core/Interfaces/Common/IAiDescriptionService.cs`
 
 ```csharp
@@ -50,6 +52,7 @@ public interface IAiDescriptionService
 ```
 
 ### 2. Service Implementation
+
 **File:** `src/Business/Grand.Business.Common/Services/Common/AiDescriptionService.cs`
 
 - Uses `Anthropic` SDK (`Anthropic.SDK` NuGet package)
@@ -59,6 +62,7 @@ public interface IAiDescriptionService
 - Returns the first text content block as a plain string
 
 **Claude Prompt:**
+
 ```
 You are a professional e-commerce copywriter.
 Write a compelling product description for the following item.
@@ -71,6 +75,7 @@ Attributes: {attributes joined by ", "}
 ```
 
 ### 3. Request DTO
+
 **File:** `src/Web/Grand.Web.Admin/Models/Catalog/GenerateDescriptionRequest.cs`
 
 ```csharp
@@ -83,6 +88,7 @@ public class GenerateDescriptionRequest
 ```
 
 ### 4. Controller Action
+
 **File:** `src/Web/Grand.Web.Admin/Controllers/ProductController.cs` (new action)
 
 ```csharp
@@ -95,6 +101,7 @@ public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescript
 - Validates that `ProductName` is not empty
 
 ### 5. Razor Partial
+
 **File:** `src/Web/Grand.Web.Admin/Views/Product/_GenerateDescriptionPanel.cshtml`
 
 - Renders only when `Anthropic:ApiKey` is configured (checked via `IConfiguration` injected into the view or passed via ViewBag)
@@ -102,6 +109,7 @@ public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescript
 - Preview panel and "Use this" button are hidden until a successful response arrives
 
 ### 6. JavaScript
+
 Inline script in the product edit view (no new JS files — matches existing admin patterns):
 
 1. Click "Generate" → disable button, show spinner
@@ -112,6 +120,7 @@ Inline script in the product edit view (no new JS files — matches existing adm
 6. Error → show inline error message, re-enable Generate
 
 ### 7. Configuration
+
 **File:** `src/Web/Grand.Web/appsettings.json`
 
 ```json
@@ -123,6 +132,7 @@ Inline script in the product edit view (no new JS files — matches existing adm
 The API key is read at runtime. If absent or empty, the Generate button is not rendered.
 
 ### 8. DI Registration
+
 **File:** `src/Business/Grand.Business.Common/Startup/CommonStartup.cs` (or equivalent registration file)
 
 ```csharp
@@ -133,18 +143,19 @@ services.AddScoped<IAiDescriptionService, AiDescriptionService>();
 
 ## Error Handling
 
-| Scenario | Behavior |
-|---|---|
-| API key not configured | Button not rendered |
+| Scenario                           | Behavior                                               |
+| ---------------------------------- | ------------------------------------------------------ |
+| API key not configured             | Button not rendered                                    |
 | Claude API timeout / network error | Controller returns 400 with error message shown inline |
-| Claude returns empty response | Controller returns 400 with "No description generated" |
-| Product name empty | Controller returns 400 with validation error |
+| Claude returns empty response      | Controller returns 400 with "No description generated" |
+| Product name empty                 | Controller returns 400 with validation error           |
 
 ---
 
 ## Testing
 
 ### Unit: `AiDescriptionServiceTests`
+
 - Mock `HttpClient` via `HttpClientFactory` test double
 - Assert prompt is built correctly from all three inputs
 - Assert plain text is extracted and returned from Claude response
@@ -152,12 +163,14 @@ services.AddScoped<IAiDescriptionService, AiDescriptionService>();
 - Assert exception propagates on HTTP error response
 
 ### Unit: `GenerateDescriptionControllerTests`
+
 - Mock `IAiDescriptionService`
 - Assert `200 { description }` on success
 - Assert `400 { error }` when service throws
 - Assert `400` when `ProductName` is empty
 
 ### Manual Smoke Test
+
 1. Set `Anthropic:ApiKey` in `appsettings.json`
 2. Start app via `.\start-dev.ps1`
 3. Open any product in admin panel
@@ -171,17 +184,17 @@ services.AddScoped<IAiDescriptionService, AiDescriptionService>();
 
 ## Files Changed / Created
 
-| File | Change |
-|---|---|
-| `src/Business/Grand.Business.Core/Interfaces/Common/IAiDescriptionService.cs` | **New** |
-| `src/Business/Grand.Business.Common/Services/Common/AiDescriptionService.cs` | **New** |
-| `src/Web/Grand.Web.Admin/Models/Catalog/GenerateDescriptionRequest.cs` | **New** |
-| `src/Web/Grand.Web.Admin/Views/Product/_GenerateDescriptionPanel.cshtml` | **New** |
-| `src/Web/Grand.Web.Admin/Controllers/ProductController.cs` | Add `GenerateDescription` action |
-| Product edit view (`.cshtml`) | Render `_GenerateDescriptionPanel` partial |
-| `Grand.Business.Common` startup/DI registration | Register `AiDescriptionService` |
-| `src/Web/Grand.Web/appsettings.json` | Add `Anthropic:ApiKey` config section |
-| `Grand.Business.Common.csproj` | Add `Anthropic.SDK` NuGet reference |
+| File                                                                          | Change                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------ |
+| `src/Business/Grand.Business.Core/Interfaces/Common/IAiDescriptionService.cs` | **New**                                    |
+| `src/Business/Grand.Business.Common/Services/Common/AiDescriptionService.cs`  | **New**                                    |
+| `src/Web/Grand.Web.Admin/Models/Catalog/GenerateDescriptionRequest.cs`        | **New**                                    |
+| `src/Web/Grand.Web.Admin/Views/Product/_GenerateDescriptionPanel.cshtml`      | **New**                                    |
+| `src/Web/Grand.Web.Admin/Controllers/ProductController.cs`                    | Add `GenerateDescription` action           |
+| Product edit view (`.cshtml`)                                                 | Render `_GenerateDescriptionPanel` partial |
+| `Grand.Business.Common` startup/DI registration                               | Register `AiDescriptionService`            |
+| `src/Web/Grand.Web/appsettings.json`                                          | Add `Anthropic:ApiKey` config section      |
+| `Grand.Business.Common.csproj`                                                | Add `Anthropic.SDK` NuGet reference        |
 
 ---
 
