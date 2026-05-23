@@ -339,6 +339,9 @@ ASALocalRun/
 # BeatPulse healthcheck temp database
 healthchecksdb
 
+# Claude Code
+.claude/settings.local.json
+
 #######################
 ## Grandnode specific
 ###########
