@@ -345,6 +345,9 @@ healthchecksdb
 # Claude Code
 .claude/settings.local.json
 
+# App logs
+src/Web/Grand.Web/logs/
+
 #######################
 ## Grandnode specific
 ###########
