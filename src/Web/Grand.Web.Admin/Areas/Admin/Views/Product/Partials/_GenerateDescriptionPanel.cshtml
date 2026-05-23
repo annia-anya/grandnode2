@@ -47,13 +47,7 @@
                     }
                 }
 
-                // collect attribute values from inputs with class attr-value
-                var attrInputs = document.querySelectorAll('.attr-value');
                 var attributes = [];
-                attrInputs.forEach(function (el) {
-                    var val = el.value;
-                    if (val) attributes.push(val);
-                });
 
                 fetch('/Admin/Product/GenerateDescription', {
                     method: 'POST',
@@ -93,9 +87,13 @@
             document.getElementById('btn-use-description').addEventListener('click', function () {
                 var $preview = document.getElementById('ai-description-preview');
                 var text = $preview.value;
-                var editor = typeof tinymce !== 'undefined' ? tinymce.get('FullDescription') : null;
-                if (editor) {
-                    editor.setContent(text);
+                var $textarea = document.getElementById('FullDescription');
+                if ($textarea) {
+                    if (typeof $ !== 'undefined' && typeof $.fn.summernote !== 'undefined') {
+                        $('#FullDescription').summernote('code', text);
+                    } else {
+                        $textarea.value = text;
+                    }
                 }
                 document.getElementById('ai-description-preview-panel').style.display = 'none';
             });

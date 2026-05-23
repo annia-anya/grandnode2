@@ -46,7 +46,8 @@ public class ProductController : BaseAdminController
         IDateTimeService dateTimeService,
         IPermissionService permissionService,
         IEnumTranslationService enumTranslationService,
-        IAiDescriptionService aiDescriptionService)
+        IAiDescriptionService aiDescriptionService,
+        IConfiguration configuration)
     {
         _productViewModelService = productViewModelService;
         _productService = productService;
@@ -59,6 +60,7 @@ public class ProductController : BaseAdminController
         _permissionService = permissionService;
         _enumTranslationService = enumTranslationService;
         _aiDescriptionService = aiDescriptionService;
+        _configuration = configuration;
     }
 
     #endregion
@@ -76,6 +78,7 @@ public class ProductController : BaseAdminController
     private readonly IPermissionService _permissionService;
     private readonly IEnumTranslationService _enumTranslationService;
     private readonly IAiDescriptionService _aiDescriptionService;
+    private readonly IConfiguration _configuration;
 
     #endregion
 
@@ -129,12 +132,12 @@ public class ProductController : BaseAdminController
 
     //create product
     [PermissionAuthorizeAction(PermissionActionName.Create)]
-    public async Task<IActionResult> Create([FromServices] IConfiguration configuration)
+    public async Task<IActionResult> Create()
     {
         var model = new ProductModel();
         await _productViewModelService.PrepareProductModel(model, null, true, true);
         await AddLocales(_languageService, model.Locales);
-        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(configuration["Anthropic:ApiKey"]);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -157,7 +160,7 @@ public class ProductController : BaseAdminController
 
     //edit product
     [PermissionAuthorizeAction(PermissionActionName.Preview)]
-    public async Task<IActionResult> Edit(string id, [FromServices] IConfiguration configuration)
+    public async Task<IActionResult> Edit(string id)
     {
         var product = await _productService.GetProductById(id, true);
         if (product == null)
@@ -179,7 +182,7 @@ public class ProductController : BaseAdminController
             locale.SeName = product.GetSeName(languageId, false);
         });
 
-        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(configuration["Anthropic:ApiKey"]);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
