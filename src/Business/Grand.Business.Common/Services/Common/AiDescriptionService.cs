@@ -22,6 +22,7 @@ public class AiDescriptionService : IAiDescriptionService
         IEnumerable<string> attributes,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(attributes);
         var apiKey = _configuration["Anthropic:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new InvalidOperationException("Anthropic API key is not configured.");
@@ -44,7 +45,7 @@ public class AiDescriptionService : IAiDescriptionService
              """;
 
         var httpClient = _httpClientFactory.CreateClient("anthropic");
-        var client = new AnthropicClient(new APIAuthentication(apiKey), httpClient);
+        using var client = new AnthropicClient(new APIAuthentication(apiKey), httpClient);
 
         var response = await client.Messages.GetClaudeMessageAsync(
             new MessageParameters {

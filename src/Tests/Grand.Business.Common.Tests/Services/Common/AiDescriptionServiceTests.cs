@@ -95,7 +95,7 @@ public class AiDescriptionServiceTests
         string? capturedBody = null;
         var handler = new FakeHttpMessageHandler(
             BuildClaudeResponse("desc"),
-            req => { capturedBody = req.Content?.ReadAsStringAsync().Result; });
+            async req => { capturedBody = await req.Content!.ReadAsStringAsync(); });
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://api.anthropic.com") };
         var factory = BuildFactory(httpClient);
         var config = BuildConfig(FakeApiKey);
@@ -116,20 +116,20 @@ public class AiDescriptionServiceTests
 internal class FakeHttpMessageHandler : HttpMessageHandler
 {
     private readonly string _responseJson;
-    private readonly Action<HttpRequestMessage>? _onRequest;
+    private readonly Func<HttpRequestMessage, Task>? _onRequest;
 
-    public FakeHttpMessageHandler(string responseJson, Action<HttpRequestMessage>? onRequest = null)
+    public FakeHttpMessageHandler(string responseJson, Func<HttpRequestMessage, Task>? onRequest = null)
     {
         _responseJson = responseJson;
         _onRequest = onRequest;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        _onRequest?.Invoke(request);
-        var response = new HttpResponseMessage(HttpStatusCode.OK) {
+        if (_onRequest != null)
+            await _onRequest(request);
+        return new HttpResponseMessage(HttpStatusCode.OK) {
             Content = new StringContent(_responseJson, Encoding.UTF8, "application/json")
         };
-        return Task.FromResult(response);
     }
 }
