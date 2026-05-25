@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\..\Build\Grand.Common.props" />
   <ItemGroup>
+    <PackageReference Include="Anthropic.SDK" />
   	<PackageReference Include="ExcelMapper" />  	
 	<PackageReference Include="SixLabors.ImageSharp" />
 	<PackageReference Include="Scryber.Core" />

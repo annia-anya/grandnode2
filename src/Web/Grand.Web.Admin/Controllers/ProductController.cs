@@ -1,6 +1,7 @@
 ﻿using Grand.Business.Core.Dto;
 using Grand.Business.Core.Extensions;
 using Grand.Business.Core.Interfaces.Catalog.Products;
+using Grand.Business.Core.Interfaces.Common;
 using Grand.Business.Core.Interfaces.Common.Directory;
 using Grand.Business.Core.Interfaces.Common.Localization;
 using Grand.Business.Core.Interfaces.Common.Security;
@@ -11,6 +12,7 @@ using Grand.Domain.Common;
 using Grand.Domain.Media;
 using Grand.Domain.Permissions;
 using Grand.SharedKernel.Extensions;
+using Grand.Web.Admin.Models.Catalog;
 using Grand.Web.AdminShared.Extensions.Mapping;
 using Grand.Web.AdminShared.Interfaces;
 using Grand.Web.AdminShared.Models.Catalog;
@@ -24,6 +26,7 @@ using Grand.Web.Common.Security.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Configuration;
 
 namespace Grand.Web.Admin.Controllers;
 
@@ -42,7 +45,9 @@ public class ProductController : BaseAdminController
         IAuctionService auctionService,
         IDateTimeService dateTimeService,
         IPermissionService permissionService,
-        IEnumTranslationService enumTranslationService)
+        IEnumTranslationService enumTranslationService,
+        IAiDescriptionService aiDescriptionService,
+        IConfiguration configuration)
     {
         _productViewModelService = productViewModelService;
         _productService = productService;
@@ -54,6 +59,8 @@ public class ProductController : BaseAdminController
         _dateTimeService = dateTimeService;
         _permissionService = permissionService;
         _enumTranslationService = enumTranslationService;
+        _aiDescriptionService = aiDescriptionService;
+        _configuration = configuration;
     }
 
     #endregion
@@ -70,6 +77,8 @@ public class ProductController : BaseAdminController
     private readonly IDateTimeService _dateTimeService;
     private readonly IPermissionService _permissionService;
     private readonly IEnumTranslationService _enumTranslationService;
+    private readonly IAiDescriptionService _aiDescriptionService;
+    private readonly IConfiguration _configuration;
 
     #endregion
 
@@ -128,6 +137,7 @@ public class ProductController : BaseAdminController
         var model = new ProductModel();
         await _productViewModelService.PrepareProductModel(model, null, true, true);
         await AddLocales(_languageService, model.Locales);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -145,6 +155,7 @@ public class ProductController : BaseAdminController
 
         //If we got this far, something failed, redisplay form
         await _productViewModelService.PrepareProductModel(model, null, false, true);
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -172,6 +183,7 @@ public class ProductController : BaseAdminController
             locale.SeName = product.GetSeName(languageId, false);
         });
 
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -207,7 +219,7 @@ public class ProductController : BaseAdminController
 
         //If we got this far, something failed, redisplay form
         await _productViewModelService.PrepareProductModel(model, product, false, true);
-
+        ViewBag.AnthropicApiKeyConfigured = !string.IsNullOrWhiteSpace(_configuration["Anthropic:ApiKey"]);
         return View(model);
     }
 
@@ -2471,6 +2483,36 @@ public class ProductController : BaseAdminController
         }
 
         return Json(new DataSourceResult { Errors = "Bid not exists" });
+    }
+
+    #endregion
+
+    #region AI Description
+
+    [HttpPost]
+    [PermissionAuthorizeAction(PermissionActionName.Edit)]
+    public async Task<IActionResult> GenerateDescription([FromBody] GenerateDescriptionRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.ProductName))
+            return BadRequest(new { error = "Product name is required." });
+
+        try
+        {
+            var description = await _aiDescriptionService.GenerateDescriptionAsync(
+                request.ProductName,
+                request.CategoryName,
+                request.Attributes,
+                cancellationToken);
+            return Ok(new { description });
+        }
+        catch (OperationCanceledException)
+        {
+            return StatusCode(499);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     #endregion

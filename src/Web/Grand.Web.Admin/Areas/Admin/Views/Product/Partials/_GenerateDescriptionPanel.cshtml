@@ -1,0 +1,102 @@
+@if (ViewBag.AnthropicApiKeyConfigured == true)
+{
+    <div class="form-group" id="ai-description-panel">
+        <div class="col-md-9 col-sm-9 col-md-offset-3 col-sm-offset-3">
+            <button type="button" id="btn-generate-description" class="btn btn-default btn-sm">
+                <i class="fa fa-magic"></i> Generate with AI
+            </button>
+            <span id="ai-description-spinner" style="display:none; margin-left:8px;">
+                <i class="fa fa-spinner fa-spin"></i> Generating...
+            </span>
+            <div id="ai-description-error" class="alert alert-danger" style="display:none; margin-top:8px;"></div>
+            <div id="ai-description-preview-panel" style="display:none; margin-top:8px;">
+                <textarea id="ai-description-preview" class="form-control" rows="6" readonly style="resize:vertical;"></textarea>
+                <button type="button" id="btn-use-description" class="btn btn-success btn-sm" style="margin-top:6px;">
+                    Use this description
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            document.getElementById('btn-generate-description').addEventListener('click', function () {
+                var $btn = document.getElementById('btn-generate-description');
+                var $spinner = document.getElementById('ai-description-spinner');
+                var $error = document.getElementById('ai-description-error');
+                var $previewPanel = document.getElementById('ai-description-preview-panel');
+                var $preview = document.getElementById('ai-description-preview');
+
+                // disable button, show spinner, hide previous error/preview
+                $btn.disabled = true;
+                $spinner.style.display = 'inline';
+                $error.style.display = 'none';
+                $previewPanel.style.display = 'none';
+
+                // read product name
+                var productNameEl = document.getElementById('Name');
+                var productName = productNameEl ? productNameEl.value : '';
+
+                // categories are stored in a Kendo grid tab and not accessible via a simple DOM element
+                var categoryName = '';
+
+                var attributes = [];
+
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
+                fetch('/Admin/Product/GenerateDescription', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: JSON.stringify({
+                        productName: productName,
+                        categoryName: categoryName,
+                        attributes: attributes
+                    })
+                })
+                .then(function (response) {
+                    if (!response.ok) {
+                        return response.json().catch(function () {
+                            return { error: 'Request failed with status ' + response.status };
+                        }).then(function (data) {
+                            throw new Error(data.error || 'Request failed with status ' + response.status);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(function (data) {
+                    $spinner.style.display = 'none';
+                    $preview.value = data.description || '';
+                    $previewPanel.style.display = 'block';
+                    $btn.disabled = false;
+                })
+                .catch(function (err) {
+                    $spinner.style.display = 'none';
+                    $error.textContent = err.message || 'An unexpected error occurred.';
+                    $error.style.display = 'block';
+                    $btn.disabled = false;
+                });
+            });
+
+            document.getElementById('btn-use-description').addEventListener('click', function () {
+                var $preview = document.getElementById('ai-description-preview');
+                var text = $preview.value;
+                var $textarea = document.getElementById('FullDescription');
+                if ($textarea) {
+                    var $summernoteDiv = $('.summernote').filter(function() {
+                        return $(this).next('textarea').attr('id') === 'FullDescription' ||
+                               $(this).nextAll('textarea').first().attr('id') === 'FullDescription';
+                    });
+                    if ($summernoteDiv.length && typeof $.fn.summernote !== 'undefined') {
+                        $summernoteDiv.summernote('code', text);
+                    } else {
+                        $textarea.value = text;
+                    }
+                }
+                document.getElementById('ai-description-preview-panel').style.display = 'none';
+            });
+        })();
+    </script>
+}
